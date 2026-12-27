@@ -12,7 +12,63 @@ let group=0,mode=0,q,round,score,miss,locked,page=0,options,review
 const all=letters.map((_,i)=>i),pool=()=>all.filter(i=>group===2||letters[i].length===group+1)
 function mix(a){a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const art=`<svg viewBox="0 0 360 135"><circle cx="269" cy="50" r="37" fill="#ffca56"/><path fill="white" d="M23 53q0-17 19-16q13-35 38-5q20-1 20 21M262 68q0-14 15-13q16-30 36-3q23-2 23 16"/><ellipse cx="180" cy="111" rx="161" ry="22" fill="#6bd2cb"/><ellipse cx="180" cy="103" rx="119" ry="19" fill="#ffdc8d"/><path d="M108 101Q110 64 87 46" fill="none" stroke="#ab6744" stroke-width="12"/><path fill="#189779" d="M89 46Q48 12 34 61Q60 45 81 51Q45 54 56 85L89 53Q113 81 130 72Q123 52 98 45Q127 43 140 52Q124 15 91 40Q100 8 68 6Z"/><g fill="#fffaf0"><ellipse cx="159" cy="34" rx="14" ry="32" transform="rotate(-13 159 34)"/><ellipse cx="204" cy="34" rx="14" ry="32" transform="rotate(13 204 34)"/><ellipse cx="182" cy="72" rx="53" ry="40"/></g><g fill="#244552"><circle cx="163" cy="68" r="5"/><circle cx="201" cy="68" r="5"/><path d="M175 76h14l-7 7Z"/></g><g fill="#ffa48b"><ellipse cx="149" cy="81" rx="10" ry="6"/><ellipse cx="215" cy="81" rx="10" ry="6"/></g></svg>`
-function home(){app.innerHTML=art+'<h1>注音尋寶趣</h1><div class="panel">選擇練習範圍<p class="row">'+['基本注音','結合韻','全部混合'].map((s,i)=>`<button class="${group===i?'on':''}" onclick="group=${i};home()">${s}<small>${[37,18,55][i]} 個</small></button>`).join('')+'</p><div class="grid"><button onclick="start(0)"><b>🐰</b>看圖找注音<small>看第一個字</small></button><button onclick="start(1)"><b style="color:#164898">ㄅ</b>看注音找圖<small>三選一</small></button></div><button class="go" onclick="book(pool()[0])">📖 翻翻圖卡</button></div>每回合 10 題，第一次答對得 1 顆星<footer style="max-width:730px;margin:22px auto 0;padding:14px 8px;border-top:1px solid #98bcb5;font-size:16px;line-height:1.8;font-weight:500"><strong>製作人：陳怡靜</strong>｜本遊戲僅供教育學習使用，請尊重智慧財產權，未經授權請勿擅自重製、修改或作為商業用途。</footer>'}
+const words='鼻子 跑步 貓咪 帆船 衣服 無尾熊 阿姨 波浪 餓 牙齒 襪子 鳥窩 爺爺 愛心 歪頭 危險 凹洞 腰痛 嘔吐 憂慮 安全帽 煙火 彎腰 筆記本 注音 溫度計 骯髒 太陽 王冠 麥克風 老鷹 富翁 美工刀 踢足球 拿 辣椒 狗 哭 海豚 雞 企鵝 紙箱 蜘蛛 吃飯 獅子 日曆 紫色 磁鐵 絲瓜 魚 月亮 圓形 頭暈 勇敢 二'.split(' ')
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+let active=null,timer
+function cancelMic(){
+ clearTimeout(timer)
+ const old=active;active=null
+ if(old)try{old.abort()}catch{}
+}
+function voice(set=pool()){
+ cancelMic();q=mix(set).slice(0,10);round=0;score=0;review=[];sayCard()
+}
+function sayCard(){
+ cancelMic();locked=false
+ const i=q[round]
+ app.innerHTML=`<header><button onclick="home()">⌂ 首頁</button>第 ${round+1} / ${q.length} 題<span>⭐ ${score}</span></header>
+ <progress value="${round}" max="${q.length}"></progress>
+ <p>找找「${letters[i]}」，念出整個詞語</p>
+ <div class="hero">${img(i,i===1?1:0)}</div>
+ <p style="font-size:32px">${words[i]}</p>
+ <div id="feedback" aria-live="polite"></div>
+ <p class="row"><button id="mic" class="go" onclick="listen()">🎙️ 按一下開始說</button><button id="skip" onclick="nextWord()">先跳過</button></p>
+ <small style="line-height:1.7">第一次使用請大人協助允許麥克風。只念圖卡上的詞語。<br>瀏覽器可能將語音傳至雲端辨識。遊戲不儲存錄音或辨識文字。</small>
+ <p><button onclick="home()">回首頁改用觸控</button></p>`
+ if(!Speech){mic.disabled=true;mic.textContent='無法使用麥克風';feedback.textContent='此瀏覽器不支援語音辨識，可以改玩觸控遊戲。'}
+}
+function listen(){
+ if(locked||!Speech)return
+ if(active){cancelMic();mic.textContent='🎙️ 再試一次';feedback.textContent='已停止';return}
+ const r=new Speech(),word=words[q[round]]
+ active=r;r.lang='zh-TW';r.continuous=false;r.interimResults=false;r.maxAlternatives=3
+ mic.textContent='停止';feedback.textContent='準備中，請稍候…'
+ function finish(t,ok=false){
+ if(active!==r)return
+ cancelMic();feedback.textContent=t
+ if(ok){locked=true;score++;mic.hidden=true;skip.textContent=round+1===q.length?'看成果':'下一題 →';skip.className='go'}
+ else mic.textContent='🎙️ 再試一次'
+ }
+ r.onstart=()=>{if(active===r)feedback.textContent='正在聽，請說「'+word+'」'}
+ r.onresult=e=>{
+ const heard=Array.from(e.results[0],a=>a.transcript.trim())
+ const ok=heard.some(x=>{const clean=x.replace(/[\s。，！？,.!?]/g,'');return clean===word||word==='二'&&clean==='2'})
+ finish(ok?'⭐ 聽到「'+word+'」了！':'聽到「'+heard[0]+'」，可以再念一次。',ok)
+ }
+ r.onerror=e=>finish(({'not-allowed':'請允許麥克風與語音辨識權限，再試一次。','service-not-allowed':'瀏覽器未允許語音辨識，請改用觸控。','audio-capture':'找不到可用的麥克風。',network:'辨識服務無法連線，請檢查網路。'})[e.error]||'沒有聽清楚，請再試一次。')
+ r.onend=()=>finish('沒有聽清楚，請再試一次。')
+ timer=setTimeout(()=>finish('已停止聆聽，可以再試一次。'),20000)
+ try{r.start()}catch{finish('無法啟動語音，請確認網站權限。')}
+}
+function nextWord(){
+ cancelMic();if(!locked)review.push(q[round])
+ if(++round<q.length)return sayCard()
+ app.innerHTML=art+'<h1>練習完成！</h1><div class="panel"><p>⭐ 辨識成功 '+score+' / '+q.length+' 個詞語</p>'+(review.length?'<p>跳過的詞語　'+review.map(i=>words[i]).join('、')+'</p><button onclick="voice(review)">再練這些詞</button>':'')+'<p>語音辨識結果僅供練習，無法評定發音。</p><div class="row"><button onclick="home()">首頁</button><button class="go" onclick="voice()">再玩一次</button></div></div>'
+}
+window.addEventListener('pagehide',cancelMic)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active){cancelMic();mic.textContent='🎙️ 再試一次';feedback.textContent='已停止'}})
+
+function home(){cancelMic();app.innerHTML=art+'<h1>注音尋寶趣</h1><div class="panel">選擇練習範圍<p class="row">'+['基本注音','結合韻','全部混合'].map((s,i)=>`<button class="${group===i?'on':''}" onclick="group=${i};home()">${s}<small>${[37,18,55][i]} 個</small></button>`).join('')+'</p><div class="grid"><button onclick="start(0)"><b>🐰</b>看圖找注音<small>看第一個字</small></button><button onclick="start(1)"><b style="color:#164898">ㄅ</b>看注音找圖<small>三選一</small></button></div><div class="row"><button class="on" onclick="voice()">🎙️ 看圖說詞語<small>辨識成功得星星，可重試</small></button><button onclick="book(pool()[0])">📖 翻翻圖卡</button></div></div>每回合 10 題，觸控答題第一次答對得 1 顆星<footer style="max-width:730px;margin:22px auto 0;padding:14px 8px;border-top:1px solid #98bcb5;font-size:16px;line-height:1.8;font-weight:500"><strong>製作人：陳怡靜</strong>｜本遊戲僅供教育學習使用，請尊重智慧財產權，未經授權請勿擅自重製、修改或作為商業用途。</footer>'}
 const img=(i,j)=>'<img alt="教材圖卡" src="data:image/jpeg;base64,'+cards[i][j]+'">'
 const sym=i=>'<strong class="sym">'+letters[i]+'</strong>'
 function start(m,set=pool()){mode=m;q=mix(set).slice(0,10);round=score=0;review=[];ask()}
