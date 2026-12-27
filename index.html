@@ -21,6 +21,13 @@ function hush(){
  if(player){player.pause();player=null}
  if(utter){utter=null;window.speechSynthesis.cancel()}
 }
+function wordVoice(voices){
+ const tw=voices.filter(v=>/^zh.*[-_]TW/i.test(v.lang))
+ const female=/Hsiao[- ]?Chen|Hsiao[- ]?Yu|Hanhan|Mei[- ]?Jia|Yating|Zhi[- ]?Yu|曉臻|曉雨|涵涵|美嘉|雅婷|芷瑜|女聲|female/i
+ const natural=/natural|premium|enhanced|自然|增強|高品質/i
+ return tw.find(v=>female.test(v.name)&&natural.test(v.name))||tw.find(v=>female.test(v.name))||tw.find(v=>/Google|Apple/i.test(v.name))||tw[0]
+}
+if(window.speechSynthesis)window.speechSynthesis.getVoices()
 function demo(s,word=false){
  if(active){cancelMic();mic.textContent='🎙️ 按一下開始說';feedback.textContent=''}
  hush()
@@ -37,9 +44,9 @@ function demo(s,word=false){
  if(!synth||!window.SpeechSynthesisUtterance)return fail()
  utter=new window.SpeechSynthesisUtterance(word?s:joined[s])
  const voices=synth.getVoices()
- const tw=voices.find(v=>/^zh.*[-_]TW/i.test(v.lang))
+ const tw=word?wordVoice(voices):voices.find(v=>/^zh.*[-_]TW/i.test(v.lang))
  if(tw)utter.voice=tw
- utter.lang='zh-TW';utter.rate=word ? 0.55 : 0.78;utter.onend=end;utter.onerror=fail
+ utter.lang='zh-TW';utter.rate=word ? 0.275 : 0.78;utter.onend=end;utter.onerror=fail
  synth.speak(utter)
 }
 const credit='<small>基本注音錄音取自教育部<a target="_blank" rel="noopener" href="https://language.moe.gov.tw/001/Upload/files/SITE_CONTENT/M0001/deploy/index.html">《國語注音符號手冊》</a>（<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。結合韻以同音字合成示範，例詞由裝置朗讀。</small>'
@@ -68,7 +75,7 @@ function sayCard(){
  <progress value="${round}" max="${q.length}"></progress>
  <p>先聽注音和詞語，再按麥克風念出整個詞語</p>
  <div class="hero">${img(i,i===1?1:0)}</div>
- <p class="row listen"><button onclick="demo(letters[q[round]])"><small>① 聽注音</small>🔊 ${letters[i]}</button><button onclick="demo(words[q[round]],true)"><small>② 聽詞語</small>🔊 ${words[i]}</button></p><div id="demoStatus" aria-live="polite">點一下聽示範，可重複播放</div>
+ <p class="row listen"><button onclick="demo(letters[q[round]])"><small>① 聽注音</small>🔊 ${letters[i]}</button><button onclick="demo(words[q[round]],true)"><small>② 聽詞語・慢速</small>🔊 ${words[i]}</button></p><div id="demoStatus" aria-live="polite">點一下聽示範，可重複播放</div>
  <div id="feedback" aria-live="polite"></div>
  <p class="row"><button id="mic" class="go" onclick="listen()">🎙️ 按一下開始說</button><button id="skip" onclick="nextWord()">先跳過</button></p>
  <small style="line-height:1.7">第一次使用請大人協助允許麥克風。只念圖卡上的詞語。<br>瀏覽器可能將語音傳至雲端辨識。遊戲不儲存錄音或辨識文字。</small>
