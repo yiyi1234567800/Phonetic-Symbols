@@ -39,7 +39,7 @@ function demo(s,word=false){
  const voices=synth.getVoices()
  const tw=voices.find(v=>/^zh.*[-_]TW/i.test(v.lang))
  if(tw)utter.voice=tw
- utter.lang='zh-TW';utter.rate=.78;utter.onend=end;utter.onerror=fail
+ utter.lang='zh-TW';utter.rate=word ? 0.55 : 0.78;utter.onend=end;utter.onerror=fail
  synth.speak(utter)
 }
 const credit='<small>基本注音錄音取自教育部<a target="_blank" rel="noopener" href="https://language.moe.gov.tw/001/Upload/files/SITE_CONTENT/M0001/deploy/index.html">《國語注音符號手冊》</a>（<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。結合韻以同音字合成示範，例詞由裝置朗讀。</small>'
